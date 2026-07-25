@@ -2178,7 +2178,7 @@ function buildSocioCard(s){
         <div class="info-item"><span class="info-lbl">Trabajos</span><span class="info-val">${s.trabajos||0}</span></div>
         <div class="info-item"><span class="info-lbl">Rating</span><span class="info-val">${s.rating_avg?parseFloat(s.rating_avg).toFixed(1)+' ★':'—'}${s.rating_avg?`<div class="stars-r" style="justify-content:flex-start;margin-top:3px">${starsSoc}</div>`:''}</span></div>
         <div class="info-item"><span class="info-lbl">Comisión</span><span class="info-val">${s.comision||15}%</span></div>
-            </div>
+      </div>
       ${(s.carnet||s.titulo||s.curriculum||s.foto_perfil||s.foto_herramientas)?`
       <div class="assign-form" style="margin-bottom:8px">
         <label>Documentación enviada</label>
@@ -2194,7 +2194,6 @@ function buildSocioCard(s){
       </div>`:''}
       <div class="assign-form">
         <label>Zona asignada</label>
-
         <div class="assign-row">
           <select id="zona-${s.id}" style="flex:1">
             <option value="">-- Sin zona --</option>
