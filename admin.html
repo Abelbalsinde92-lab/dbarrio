@@ -1492,7 +1492,29 @@ function openModal(k){ document.getElementById('ov-'+k).classList.add('open') }
 function closeModal(k){ document.getElementById('ov-'+k).classList.remove('open') }
 function togglePanel(id){ document.getElementById(id)?.classList.toggle('open') }
 function toggleCard(el){ el.closest('.op-card')?.classList.toggle('open') }
-function toggleSocioCard(el){ el.closest('.socio-card')?.classList.toggle('open') }
+function toggleSocioCard(el){ const card=el.closest('.socio-card'); if(!card) return; card.classList.toggle('open'); if(card.classList.contains('open')) loadDocThumbs(card); }
+function extractDocPath(url){ if(!url) return ''; const marker='/documentos-tecnicos/'; const idx=url.indexOf(marker); return idx===-1?'':url.slice(idx+marker.length); }
+async function loadDocThumbs(card){
+  const imgs=card.querySelectorAll('img.doc-thumb[data-path]:not([data-loaded])');
+  if(!imgs.length) return;
+  await Promise.all(Array.from(imgs).map(async img=>{
+    const path=img.dataset.path; img.dataset.loaded='1'; if(!path) return;
+    try{
+      const {data,error}=await sb.storage.from('documentos-tecnicos').createSignedUrl(path,3600);
+      if(!error&&data?.signedUrl) img.src=data.signedUrl;
+    }catch(e){ /* silencioso: el botón de abajo sigue funcionando */ }
+  }));
+}
+async function verDocSocio(btn){
+  const path=btn.dataset.path; if(!path){ toast('Ruta de documento inválida'); return; }
+  const orig=btn.textContent; btn.textContent='Abriendo...'; btn.disabled=true;
+  try{
+    const {data,error}=await sb.storage.from('documentos-tecnicos').createSignedUrl(path,3600);
+    if(error||!data?.signedUrl){ toast('Error al generar enlace: '+(error?.message||'desconocido')); return; }
+    window.open(data.signedUrl,'_blank');
+  }catch(e){ toast('Error: '+(e?.message||e)); }
+  finally{ btn.textContent=orig; btn.disabled=false; }
+}
 function toggleSoporteCard(el){ el.closest('.soporte-card')?.classList.toggle('open') }
 function copyCompMsg(){ const ta=document.getElementById('comp-msg'); const txt=ta?.value?.trim(); if(!txt) return toast('No hay mensaje'); if(navigator.clipboard?.writeText){ navigator.clipboard.writeText(txt).then(()=>toast('Mensaje copiado ✓')).catch(()=>fallbackCopy(ta)); } else fallbackCopy(ta); }
 function fallbackCopy(ta){ ta.focus(); ta.select(); try{ document.execCommand('copy'); toast('Mensaje copiado ✓'); } catch(_){ toast('Copia manual necesaria'); } }
@@ -2183,13 +2205,13 @@ function buildSocioCard(s){
       <div class="assign-form" style="margin-bottom:8px">
         <label>Documentación enviada</label>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
-          ${s.foto_perfil?`<a href="${esc(s.foto_perfil)}" target="_blank" rel="noopener" style="display:block;text-decoration:none"><img src="${esc(s.foto_perfil)}" alt="Foto de perfil" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line)"/><span style="display:block;text-align:center;font-size:10px;color:var(--g1);margin-top:3px">Foto perfil</span></a>`:''}
-          ${s.foto_herramientas?`<a href="${esc(s.foto_herramientas)}" target="_blank" rel="noopener" style="display:block;text-decoration:none"><img src="${esc(s.foto_herramientas)}" alt="Foto herramientas" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line)"/><span style="display:block;text-align:center;font-size:10px;color:var(--g1);margin-top:3px">Herramientas</span></a>`:''}
+          ${s.foto_perfil?`<div style="text-align:center"><img class="doc-thumb" data-path="${esc(extractDocPath(s.foto_perfil))}" alt="Foto de perfil" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line);background:var(--line);cursor:pointer" onclick="event.stopPropagation();if(this.src)window.open(this.src,'_blank')"/><span style="display:block;font-size:10px;color:var(--g1);margin-top:3px">Foto perfil</span></div>`:''}
+          ${s.foto_herramientas?`<div style="text-align:center"><img class="doc-thumb" data-path="${esc(extractDocPath(s.foto_herramientas))}" alt="Foto herramientas" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line);background:var(--line);cursor:pointer" onclick="event.stopPropagation();if(this.src)window.open(this.src,'_blank')"/><span style="display:block;font-size:10px;color:var(--g1);margin-top:3px">Herramientas</span></div>`:''}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
-          ${s.carnet?`<a href="${esc(s.carnet)}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-align:center;text-decoration:none">📄 Ver carnet de identidad</a>`:''}
-          ${s.titulo?`<a href="${esc(s.titulo)}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-align:center;text-decoration:none">🎓 Ver título / certificación</a>`:''}
-          ${s.curriculum?`<a href="${esc(s.curriculum)}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-align:center;text-decoration:none">📋 Ver currículum</a>`:''}
+          ${s.carnet?`<button type="button" class="btn btn-g btn-sm doc-link" data-path="${esc(extractDocPath(s.carnet))}" onclick="event.stopPropagation();verDocSocio(this)">📄 Ver carnet de identidad</button>`:''}
+          ${s.titulo?`<button type="button" class="btn btn-g btn-sm doc-link" data-path="${esc(extractDocPath(s.titulo))}" onclick="event.stopPropagation();verDocSocio(this)">🎓 Ver título / certificación</button>`:''}
+          ${s.curriculum?`<button type="button" class="btn btn-g btn-sm doc-link" data-path="${esc(extractDocPath(s.curriculum))}" onclick="event.stopPropagation();verDocSocio(this)">📋 Ver currículum</button>`:''}
         </div>
       </div>`:''}
       <div class="assign-form">
