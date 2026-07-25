@@ -2178,9 +2178,23 @@ function buildSocioCard(s){
         <div class="info-item"><span class="info-lbl">Trabajos</span><span class="info-val">${s.trabajos||0}</span></div>
         <div class="info-item"><span class="info-lbl">Rating</span><span class="info-val">${s.rating_avg?parseFloat(s.rating_avg).toFixed(1)+' ★':'—'}${s.rating_avg?`<div class="stars-r" style="justify-content:flex-start;margin-top:3px">${starsSoc}</div>`:''}</span></div>
         <div class="info-item"><span class="info-lbl">Comisión</span><span class="info-val">${s.comision||15}%</span></div>
-      </div>
+            </div>
+      ${(s.carnet||s.titulo||s.curriculum||s.foto_perfil||s.foto_herramientas)?`
+      <div class="assign-form" style="margin-bottom:8px">
+        <label>Documentación enviada</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+          ${s.foto_perfil?`<a href="${esc(s.foto_perfil)}" target="_blank" rel="noopener" style="display:block;text-decoration:none"><img src="${esc(s.foto_perfil)}" alt="Foto de perfil" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line)"/><span style="display:block;text-align:center;font-size:10px;color:var(--g1);margin-top:3px">Foto perfil</span></a>`:''}
+          ${s.foto_herramientas?`<a href="${esc(s.foto_herramientas)}" target="_blank" rel="noopener" style="display:block;text-decoration:none"><img src="${esc(s.foto_herramientas)}" alt="Foto herramientas" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line)"/><span style="display:block;text-align:center;font-size:10px;color:var(--g1);margin-top:3px">Herramientas</span></a>`:''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+          ${s.carnet?`<a href="${esc(s.carnet)}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-align:center;text-decoration:none">📄 Ver carnet de identidad</a>`:''}
+          ${s.titulo?`<a href="${esc(s.titulo)}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-align:center;text-decoration:none">🎓 Ver título / certificación</a>`:''}
+          ${s.curriculum?`<a href="${esc(s.curriculum)}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-align:center;text-decoration:none">📋 Ver currículum</a>`:''}
+        </div>
+      </div>`:''}
       <div class="assign-form">
         <label>Zona asignada</label>
+
         <div class="assign-row">
           <select id="zona-${s.id}" style="flex:1">
             <option value="">-- Sin zona --</option>
