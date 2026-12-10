@@ -735,6 +735,7 @@ em.yd-fix{font-style:normal;color:#8B6200}
   <div class="sheet-hdr"><span class="sheet-title" id="cal-title">Calificar servicio</span><button class="sheet-x" onclick="close_('cal')" aria-label="Cerrar">&times;</button></div>
   <div class="mbody">
     <div class="fg"><label for="c-cod">Código del servicio</label><input id="c-cod" type="text" placeholder="db-xxxx"/><div class="fe" id="ec-cod" role="alert">Requerido.</div></div>
+    <div class="fg"><label for="c-tel">Teléfono con el que pediste el servicio</label><input id="c-tel" type="tel" placeholder="+53 5xxxxxxx"/><div class="fe" id="ec-tel" role="alert">Requerido.</div></div>
     <div class="fg"><label>Tu valoración</label>
       <div style="display:flex;gap:8px;margin-top:4px" id="stars" role="group" aria-label="Valoración de 1 a 5 estrellas">
         <span class="star" data-v="1" onclick="setStar(1)" role="button" tabindex="0" aria-label="1 estrella" style="font-size:32px;cursor:pointer;transition:transform .1s">⭐</span>
@@ -1052,10 +1053,10 @@ async function envGar(){
 }
 function setStar(v){sv=v;document.querySelectorAll('#stars .star').forEach((s,i)=>{s.style.transform=i<v?'scale(1.15)':'scale(1)';s.style.filter=i<v?'':'grayscale(1) opacity(.4)';});cE('ec-st');}
 async function envCal(){
-  cER('err-cal');['ec-cod','ec-st'].forEach(id=>cE(id));
+  cER('err-cal');['ec-cod','ec-st','ec-tel'].forEach(id=>cE(id));
   const cod=document.getElementById('c-cod').value.trim();let ok=true;if(!cod){sE('ec-cod');ok=false;}if(!sv){sE('ec-st');ok=false;}if(!ok) return;
   const n=parseInt(cod.replace(/^db-/i,''));if(isNaN(n)){sE('ec-cod','Formato inválido. Usa db-xxxx.');return;}
-  setL('btn-cal',true);const {error}=await sb.rpc('rate_solicitud',{p_id:n,p_valoracion:sv});setL('btn-cal',false);
+ const telCal=(document.getElementById('c-tel')?.value||'').trim();if(!vt(telCal)){sE('ec-tel','Ingresa el teléfono con el que pediste el servicio.');return;}setL('btn-cal',true);const {error}=await sb.rpc('rate_solicitud',{p_id:n,p_valoracion:sv,p_telefono:telCal});setL('btn-cal',false);
   if(error){sER('err-cal','Error: '+error.message);return;}sOK('ok-cal');document.getElementById('btn-cal').style.display='none';
 }
 async function envUni(){
