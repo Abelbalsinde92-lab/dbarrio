@@ -1505,6 +1505,20 @@ async function loadDocThumbs(card){
     }catch(e){ /* silencioso: el botón de abajo sigue funcionando */ }
   }));
 }
+function evPath(v){ if(!v) return ''; const m='/evidencias/'; const i=v.indexOf(m); return i===-1?v:v.slice(i+m.length); }
+async function hydrateEv(){
+  const imgs=document.querySelectorAll('img.ev-thumb[data-path]:not([data-loaded])');
+  await Promise.all(Array.from(imgs).map(async img=>{
+    img.dataset.loaded='1'; const p=img.dataset.path; if(!p) return;
+    try{
+      const {data,error}=await sb.storage.from('evidencias').createSignedUrl(p,3600);
+      if(!error&&data?.signedUrl){ img.src=data.signedUrl; const a=img.closest('a'); if(a) a.href=data.signedUrl; }
+    }catch(e){}
+  }));
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  let t; new MutationObserver(()=>{ clearTimeout(t); t=setTimeout(hydrateEv,150); }).observe(document.body,{childList:true,subtree:true});
+});
 async function verDocSocio(btn){
   const path=btn.dataset.path; if(!path){ toast('Ruta de documento inválida'); return; }
   const orig=btn.textContent; btn.textContent='Abriendo...'; btn.disabled=true;
@@ -1806,14 +1820,14 @@ function buildCardOp(s){
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
             ${s.foto_antes?`<div style="flex:1;min-width:120px">
               <div style="font-size:10px;font-weight:700;color:var(--g1);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Antes</div>
-              <a href="${esc(s.foto_antes)}" target="_blank" rel="noopener">
-                <img src="${esc(s.foto_antes)}" style="width:100%;border-radius:8px;border:1.5px solid var(--line);object-fit:cover;aspect-ratio:4/3" loading="lazy" onerror="this.style.display='none'"/>
+              <a href="#" target="_blank" rel="noopener">
+                <img class="ev-thumb" data-path="${esc(evPath(s.foto_antes))}" style="width:100%;border-radius:8px;border:1.5px solid var(--line);object-fit:cover;aspect-ratio:4/3" loading="lazy" onerror="this.style.display='none'"/>
               </a>
             </div>`:''}
             ${s.foto_despues?`<div style="flex:1;min-width:120px">
               <div style="font-size:10px;font-weight:700;color:var(--ok);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Después</div>
-              <a href="${esc(s.foto_despues)}" target="_blank" rel="noopener">
-                <img src="${esc(s.foto_despues)}" style="width:100%;border-radius:8px;border:1.5px solid var(--ok-border);object-fit:cover;aspect-ratio:4/3" loading="lazy" onerror="this.style.display='none'"/>
+              <a href="#" target="_blank" rel="noopener">
+                <img class="ev-thumb" data-path="${esc(evPath(s.foto_despues))}" style="width:100%;border-radius:8px;border:1.5px solid var(--ok-border);object-fit:cover;aspect-ratio:4/3" loading="lazy" onerror="this.style.display='none'"/>
               </a>
             </div>`:''}
           </div>
