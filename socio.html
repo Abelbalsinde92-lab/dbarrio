@@ -644,10 +644,10 @@ async function reportarCierre(id,btn){
     toast('Subiendo foto del trabajo...');
     const extD=fileD.name.split('.').pop();
     const pathD=`despues/${id}_${Date.now()}.${extD}`;
-    const {error:upErrD}=await sb.storage.from('evidencias').upload(pathD,fileD,{contentType:fileD.type,upsert:true});
+    const {error:upErrD}=await sb.storage.from('evidencias').upload(pathD,fileD,{contentType:fileD.type,upsert:false});
     if(upErrD){toast('Error subiendo foto: '+upErrD.message);return;}
     const {data:urlDataD}=sb.storage.from('evidencias').getPublicUrl(pathD);
-    const fotoDespues=urlDataD?.publicUrl||pathD;
+    const fotoDespues=pathD;
     const causaRaiz=(document.getElementById('causa-raiz-'+id)?.value||'').trim();
     const responsabilidad=document.getElementById('responsabilidad-'+id)?.value||null;
     const estadoPrevioFc=(document.getElementById('estado-previo-'+id)?.value||'').trim();
@@ -728,10 +728,10 @@ async function marcarEnProceso(id){
   toast('Subiendo foto...');
   const ext=file.name.split('.').pop();
   const path=`antes/${id}_${Date.now()}.${ext}`;
-  const {error:upErr}=await sb.storage.from('evidencias').upload(path,file,{contentType:file.type,upsert:true});
+  const {error:upErr}=await sb.storage.from('evidencias').upload(path,file,{contentType:fileD.type,upsert:false});
   if(upErr){toast('Error subiendo foto: '+upErr.message);return;}
   const {data:urlData}=sb.storage.from('evidencias').getPublicUrl(path);
-  const fotoUrl=urlData?.publicUrl||path;
+  const fotoUrl=path;
   const {error}=await sb.from('solicitudes').update({sub_estado:'en_proceso',foto_antes:fotoUrl}).eq('id',id).eq('socio_asignado',mySocio.id).eq('mercado',mercadoSocio());
   if(error){toast('Error: '+error.message);return;}
   toast('✅ Foto guardada — orden en proceso');
