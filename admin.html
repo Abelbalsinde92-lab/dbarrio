@@ -1976,86 +1976,18 @@ async function doCompletar(){
   const err=(msg)=>{const e=document.getElementById('err-comp');e.textContent=msg;e.classList.add('v');rst();};
   btn.disabled=true; btn.innerHTML='<span class="sp"></span>Procesando...';
   if(!pendingCompId) return err('Orden inválida.');
-  const now=new Date().toISOString();
-  const {data:sol,error:es}=await sb.from('solicitudes').select('*').eq('id',pendingCompId).single();
-  if(es||!sol) return err(es?.message||'No se pudo cargar la orden.');
-  const monto=sol.monto_socio!=null?parseFloat(sol.monto_socio):NaN;
-  if(isNaN(monto)||monto<0) return err('El técnico no reportó un monto válido.');
-  const garDias=sol.garantia_dias!=null?parseInt(sol.garantia_dias,10):0;
-  let finGarISO=null;
-  if(garDias>0){ const fin=new Date(); fin.setDate(fin.getDate()+garDias); finGarISO=fin.toISOString(); }
+  const cId=pendingCompId;
   const notaAdmin=document.getElementById('comp-nota')?.value?.trim()||null;
-  const {error:eu}=await sb.from('solicitudes').update({estado:'completada',fecha_fin:now,monto,nota_admin:notaAdmin,garantia_dias:garDias,garantia_expira:finGarISO,solicita_cierre:false,cierre_ts:now,sub_estado:null}).eq('id',pendingCompId);
-  if(eu) return err(eu.message);
-  let comMonto=0;
-  if(sol.socio_asignado){
-    const {data:soc,error:se}=await sb.from('socios')
-      .select('id,nombre,telefono,comision,deuda,trabajos,captador_enc_id')
-      .eq('id',sol.socio_asignado).single();
-    if(se) return err('No pude cargar el técnico: '+se.message);
-    const comPct = soc?.comision ?? CFG.com;
-    comMonto = parseFloat((monto * comPct / 100).toFixed(2));
-
-    // Registrar cargo total al técnico
-    await sb.from('movimientos').insert({
-      socio_id: soc.id, solicitud_id: pendingCompId,
-      tipo: 'cargo_comision', monto: comMonto,
-      nota: `Comisión ${comPct}% — ${dbc(pendingCompId)}`
-    });
-    const nuevaDeuda = parseFloat(soc.deuda||0) + comMonto;
-    await sb.from('socios').update({
-      deuda: nuevaDeuda.toFixed(2),
-      trabajos: parseInt(soc.trabajos||0,10) + 1
-    }).eq('id', soc.id);
-
-    // ── REPARTO DE COMISIÓN ──
-    const PCT_CAPTADOR = 3;   // % fijo para captador
-    const PCT_ZONA     = 5;   // % fijo para encargado de zona
-
-    // 1. Encargado de ZONA (busca por zona de la solicitud)
-    let encZonaId = null;
-    if(sol.zona && comMonto > 0){
-      const {data:encZ} = await sb.from('encargados')
-        .select('id,nombre')
-        .eq('zona', sol.zona).eq('activo', true).maybeSingle();
-      if(encZ){
-        encZonaId = encZ.id;
-        const montoZona = parseFloat((comMonto * PCT_ZONA / 100).toFixed(2));
-        await sb.from('movimientos').insert({
-          socio_id: null, solicitud_id: pendingCompId,
-          tipo: 'comision_encargado', monto: montoZona,
-          nota: `Zona ${PCT_ZONA}% — ${esc(encZ.nombre)} — ${dbc(pendingCompId)}`
-        });
-      }
-    }
-
-    // 2. Encargado CAPTADOR (busca en el socio)
-    if(soc.captador_enc_id && comMonto > 0){
-      // Solo paga si es distinto al encargado de zona (evita duplicar)
-      const esMismo = encZonaId && String(soc.captador_enc_id) === String(encZonaId);
-      if(!esMismo){
-        const encCap = encargadosMap[soc.captador_enc_id];
-        const nomCap = encCap?.nombre || `Enc#${soc.captador_enc_id}`;
-        const montoCap = parseFloat((comMonto * PCT_CAPTADOR / 100).toFixed(2));
-        await sb.from('movimientos').insert({
-          socio_id: null, solicitud_id: pendingCompId,
-          tipo: 'comision_captador', monto: montoCap,
-          nota: `Captación ${PCT_CAPTADOR}% — ${nomCap} — ${dbc(pendingCompId)}`
-        });
-      } else {
-        // Mismo encargado: cobra zona + captación juntos
-        const montoExtra = parseFloat((comMonto * PCT_CAPTADOR / 100).toFixed(2));
-        await sb.from('movimientos').insert({
-          socio_id: null, solicitud_id: pendingCompId,
-          tipo: 'comision_captador', monto: montoExtra,
-          nota: `Captación ${PCT_CAPTADOR}% (mismo enc. zona) — ${dbc(pendingCompId)}`
-        });
-      }
-    }
-  }
-  try{ await sb.from('garantias').insert({recibo:dbc(pendingCompId),telefono:sol.telefono||null,falla:null,estado:'activa',garantia_dias:garDias,garantia_expira:finGarISO,socio_id:sol.socio_asignado||null}); }catch(_){}
+  // Cierre atómico en el servidor: orden + comisión + deuda + reparto, todo o nada
+  const {data:res,error:ec}=await sb.rpc('cerrar_orden',{p_id:cId,p_nota:notaAdmin,p_com_default:CFG.com});
+  if(ec) return err(ec.message);
+  const monto=parseFloat(res?.monto);
+  const garDias=parseInt(res?.garantia_dias||0,10);
+  const finGarISO=res?.garantia_expira||null;
+  const {data:sol}=await sb.from('solicitudes').select('cliente,telefono,socio_asignado,nota_socio').eq('id',cId).single();
+  try{ await sb.from('garantias').insert({recibo:dbc(cId),telefono:sol?.telefono||null,falla:null,estado:'activa',garantia_dias:garDias,garantia_expira:finGarISO,socio_id:sol?.socio_asignado||null}); }catch(_){}
   // ── t3 AUTOMÁTICO al cliente ──
-  if(sol.telefono){
+  if(sol?.telefono){
     const socioNom=sol.socio_asignado?(sociosMap[sol.socio_asignado]?.nombre||'—'):'—';
     const venceTxt=finGarISO?new Date(finGarISO).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}):'No aplica';
     const garTxt=garDias>0?`${garDias} días`:'Sin garantía';
@@ -2063,7 +1995,7 @@ async function doCompletar(){
     setTimeout(()=>wa(sol.telefono,msgT3),1200);
   }
   window._compAfiId=null;
-  const cId=pendingCompId; pendingCompId=null;
+  pendingCompId=null;
   closeModal('comp');
   toast('Orden completada ✓ — mensaje enviado al cliente','ok');
   logActividad('completar',cId,`Monto: ${fmtM(monto)}`);
