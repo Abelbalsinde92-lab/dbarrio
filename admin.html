@@ -2945,7 +2945,7 @@ async function loadEncargados(){
     const zonaL=ZONA_LABEL[e.zona]||e.zona||'—';
     const zonasExtra=(e.zonas_extra||[]).filter(z=>z!==e.zona);
     const zonasExtraHtml=zonasExtra.length
-      ? zonasExtra.map(z=>`<span class="enc-zone" style="background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)">📍 ${ZONA_LABEL[z]||z} <button onclick="quitarZonaExtra(${e.id},'${z}')" style="background:none;border:none;cursor:pointer;color:var(--err);font-size:11px;padding:0 2px;font-weight:900">✕</button></span>`).join('')
+      ? zonasExtra.map(z=>`<span class="enc-zone" style="background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)">📍 ${ZONA_LABEL[z]||z} <button onclick="quitarZonaExtra('${e.id}','${z}')" style="background:none;border:none;cursor:pointer;color:var(--err);font-size:11px;padding:0 2px;font-weight:900">✕</button></span>`).join('')
       : '';
     // Zonas disponibles para añadir (que no tenga ya)
     const todasZonas=['oeste','centro','este','sur'];
@@ -2966,11 +2966,11 @@ async function loadEncargados(){
             <option value="">+ Asignar zona adicional</option>
             ${optsZonas}
           </select>
-          <button class="btn btn-g btn-sm" onclick="agregarZonaExtra(${e.id})">Añadir</button>
+          <button class="btn btn-g btn-sm" onclick="agregarZonaExtra('${e.id}')">Añadir</button>
         </div>`:'<div style="font-size:11px;color:var(--g2);margin-top:6px">Cubre todas las zonas</div>'}
       </div>
       <div class="enc-actions">
-        <button class="btn btn-sm ${e.activo?'btn-r':'btn-g'}" onclick="toggleEnc(${e.id},${!e.activo})">${e.activo?'Desactivar':'Activar'}</button>
+        <button class="btn btn-sm ${e.activo?'btn-r':'btn-g'}" onclick="toggleEnc('${e.id}',${!e.activo})">${e.activo?'Desactivar':'Activar'}</button>
         ${e.telefono?`<button class="btn btn-wa btn-sm" onclick="waAdmin('${esc(e.telefono||'')}','Hola ${esc(e.nombre)}, te escribimos desde dbarrio.')">WA</button>`:''}
       </div>
     </div>`;
