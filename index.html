@@ -1145,7 +1145,7 @@ async function envAfiliacion(){
     setL('btn-afi',false);if(error){sER('err-afi','Error: '+error.message);return;}
     sOK('ok-afi');document.getElementById('btn-afi').style.display='none';
     const p=PLANES[afiTipo];const msgAdmin=`🏠 *Nueva solicitud de afiliación*\n\n👤 ${nom}\n📱 ${tel.completo}\n📍 ${mun}${dir?' · '+dir:''}\n📋 ${p.nombre} — ${p.precio}${desc?'\n\n💬 '+desc:''}`;
-    setTimeout(()=>wa('34627493593',msgAdmin),800);
+    setTimeout(()=>wa('381691128038',msgAdmin),800);
   }catch(e){setL('btn-afi',false);sER('err-afi','Error: '+(e?.message||e));}
 }
 function wa(num,msg){const url='https://wa.me/'+String(num||'').replace(/\D/g,'')+  '?text='+encodeURIComponent(msg||'');const w=window.open(url,'_blank');if(!w)window.location.href=url;}
