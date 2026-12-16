@@ -1074,11 +1074,13 @@ function restoreSolForm(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
   aplicarMercadoVisual();
-  // Enlace desde Zona db: index.html?srv=Plomería abre el formulario con ese servicio elegido
+  // Enlaces desde Zona db: ?srv=Plomería abre el formulario con ese servicio; ?solicitar=1 lo abre sin servicio
   try{
-    const q=new URL(window.location.href).searchParams.get('srv');
+    const sp=new URL(window.location.href).searchParams;
+    const q=sp.get('srv');
     const btn=q&&Array.from(document.querySelectorAll('.srv-opt')).find(b=>b.dataset.srv===q);
     if(btn){open_('sol');selSrv(btn);}
+    else if(sp.get('solicitar')==='1'){open_('sol');}
   }catch(e){}
   ['s-cli','s-mun','s-wa'].forEach(id=>{const el=document.getElementById(id);if(el){const key='db_sol_'+id.replace('s-','');el.addEventListener('input',()=>sessionStorage.setItem(key,el.value));el.addEventListener('change',()=>sessionStorage.setItem(key,el.value));}});
   document.querySelectorAll('.hora-opt[role="button"]').forEach(el=>{el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selHora(el);}});});
