@@ -696,7 +696,7 @@ button{font-family:var(--f);cursor:pointer}
       </div>
       <div class="kpi-item money">
         <span class="kpi-n cash" id="kpiCaja">$0</span>
-        <span class="kpi-l">Caja</span>
+        <span class="kpi-l">Comisiones</span>
       </div>
     </div>
     <button class="btn-exit" onclick="exitAdmin()">Salir</button>
@@ -1081,6 +1081,7 @@ button{font-family:var(--f);cursor:pointer}
       <div class="fg"><label>t4 — Aviso al cliente al asignar</label><textarea id="aj-t4" rows="3"></textarea></div>
       <div class="fg"><label>t2 — Aprobación de técnico</label><textarea id="aj-t2" rows="4"></textarea></div>
       <div class="fg"><label>t3 — Orden completada (cliente)</label><textarea id="aj-t3" rows="4"></textarea></div>
+      <div class="fg"><label>t5 — Sin cobertura (cliente)</label><textarea id="aj-t5" rows="4"></textarea></div>
       <button class="btn btn-k btn-full" onclick="saveTemplates()">Guardar templates</button>
     </div>
   </div>
@@ -1124,7 +1125,7 @@ button{font-family:var(--f);cursor:pointer}
       <div style="font-family:var(--fd);font-size:16px;font-weight:900;color:var(--ink)" id="comp-afi-plan">—</div>
       <div style="font-size:12px;color:var(--g1);margin-top:2px" id="comp-afi-uso">Este trabajo se cobra a precio normal — el plan solo garantiza prioridad y técnico fijo.</div>
     </div>
-    <div class="fg"><label>Monto cobrado ($)</label><input id="comp-monto" type="number" min="0" step="0.01" placeholder="0.00"/></div>
+    <div class="fg"><label id="comp-monto-lbl">Monto cobrado</label><input id="comp-monto" type="number" min="0" step="0.01" placeholder="0.00"/></div>
     <div class="fg"><label>Garantía (días)</label><input id="comp-gar" type="number" min="0" step="1" placeholder="0"/></div>
     <div class="fg"><label>Nota (opcional)</label><textarea id="comp-nota" placeholder="Observaciones del servicio..."></textarea></div>
     <div class="fg"><label>Mensaje al cliente (preview)</label><textarea id="comp-msg" readonly style="min-height:140px;background:var(--bg);font-size:12px"></textarea></div>
@@ -1148,12 +1149,25 @@ button{font-family:var(--f);cursor:pointer}
   </div>
 </div></div>
 
+<!-- MODAL SIN COBERTURA -->
+<div class="ov" id="ov-cob" onclick="if(event.target===this)closeModal('cob')">
+<div class="sheet"><div class="pill"></div>
+  <div class="sheet-hdr"><span class="sheet-title">Sin cobertura</span><button class="sheet-x" onclick="closeModal('cob')">&times;</button></div>
+  <div class="mbody">
+    <div style="background:var(--warn-bg);border:1.5px solid var(--warn-border);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--ink);line-height:1.6">La orden sale de Operación y queda registrada como <strong>demanda sin cubrir</strong> (se ve en Estadísticas). Se abrirá WhatsApp con el aviso al cliente.</div>
+    <div class="fg"><label>Motivo interno (opcional)</label><textarea id="cob-nota" placeholder="Ej.: sin técnico de plomería en Marianao"></textarea></div>
+    <div class="fg"><label>Mensaje al cliente (preview)</label><textarea id="cob-msg" readonly style="min-height:130px;background:var(--bg);font-size:12px"></textarea></div>
+    <div class="err-box" id="err-cob"></div>
+    <button class="btn btn-k btn-full" id="btn-cob" onclick="doSinCobertura()">Confirmar y avisar al cliente</button>
+  </div>
+</div></div>
+
 <!-- MODAL CAJA -->
 <div class="ov" id="ov-caja" onclick="if(event.target===this)closeModal('caja')">
 <div class="sheet"><div class="pill"></div>
   <div class="sheet-hdr"><span class="sheet-title" id="caja-title">Movimiento</span><button class="sheet-x" onclick="closeModal('caja')">&times;</button></div>
   <div class="mbody">
-    <div class="fg"><label>Monto ($)</label><input id="caja-monto" type="number" min="0" step="0.01" placeholder="0.00"/></div>
+    <div class="fg"><label id="caja-monto-lbl">Monto</label><input id="caja-monto" type="number" min="0" step="0.01" placeholder="0.00"/></div>
     <div class="fg"><label>Nota (opcional)</label><input id="caja-nota" type="text" placeholder=""/></div>
     <div class="err-box" id="err-caja"></div>
     <button class="btn btn-k btn-full" id="btn-caja" onclick="doCajaOp()">Confirmar</button>
@@ -1233,6 +1247,8 @@ const CFG = {
   set t3(v)  { localStorage.setItem('db_t3', v) },
   get t4()   { return localStorage.getItem('db_t4') || 'Hola {cliente} 👋\n\nTu solicitud *{code}* ya tiene técnico asignado.\n\n👤 Técnico: {socio}\n🔧 Servicio: {servicio}\n\nTe contactará pronto para coordinar la visita.\n\n— dbarrio' },
   set t4(v)  { localStorage.setItem('db_t4', v) },
+  get t5()   { return localStorage.getItem('db_t5') || 'Hola {cliente} 👋\n\nGracias por escribir a dbarrio. Sobre tu solicitud *{code}* ({servicio}): por ahora no tenemos un técnico disponible en {municipio}.\n\nGuardamos tu pedido y te avisamos en cuanto tengamos cobertura.\n\nDisculpa las molestias.\n\n— dbarrio' },
+  set t5(v)  { localStorage.setItem('db_t5', v) },
 };
 
 // ══ STATE ══
@@ -1244,6 +1260,7 @@ let pendingCompId = null, pendingRechId = null;
 let pendingCajaId = null, pendingCajaTipo = null;
 let pendingCompMsg = null, pendingCompTel = null;
 let pendingAprobarId = null;
+let pendingCobId = null, pendingCobMsg = null, pendingCobTel = null;
 
 // ══ MERCADO ADMIN UNIVERSAL ══
 const MERCADOS_ADMIN = { ALL:{key:'ALL',label:'Todos'}, CU:{key:'CU',label:'Cuba'}, DO:{key:'DO',label:'República Dominicana'} };
@@ -1345,7 +1362,7 @@ function setupRealtime(){
       if(rec.estado==='completada'&&old.estado!=='completada'){
         pushNotif('✅',`Orden completada — ${dbc(rec.id)}`,`${rec.cliente||'—'} · ${rec.servicio||'—'}`,'ok',()=>goSec('hi'));
       } else if(rec.sub_estado==='cierre_reportado'&&old.sub_estado!=='cierre_reportado'){
-        pushNotif('📋',`Cierre reportado — ${dbc(rec.id)}`,`${rec.cliente||'—'} · Monto: ${fmtM(rec.monto_socio)}`,'warn',()=>goSec('op'));
+        pushNotif('📋',`Cierre reportado — ${dbc(rec.id)}`,`${rec.cliente||'—'} · Monto: ${fmtM(rec.monto_socio,getRecMercado(rec))}`,'warn',()=>goSec('op'));
       } else if(rec.sub_estado==='rechazada_por_socio'&&old.sub_estado!=='rechazada_por_socio'){
         pushNotif('❌',`Técnico no puede atender — ${dbc(rec.id)}`,`${rec.cliente||'—'} · ${rec.municipio||'—'}`,'err',()=>goSec('op'));
       } else if(rec.estado==='asignada'&&old.estado==='pendiente'){
@@ -1371,7 +1388,7 @@ function setupRealtime(){
       loadKPIs();
       if(payload.eventType==='INSERT'){
         const rec=payload.new||{};
-        if(rec.tipo==='pago') pushNotif('💰',`Pago registrado — ${fmtM(rec.monto)}`,rec.nota||'','ok',()=>goSec('ca'));
+        if(rec.tipo==='pago') pushNotif('💰',`Pago registrado — ${fmtM(rec.monto,mercadoSocio(rec.socio_id))}`,rec.nota||'','ok',()=>goSec('ca'));
       }
     }).subscribe();
   }
@@ -1406,7 +1423,13 @@ function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
 function dbc(id){ return 'db-'+id }
 function fmt(ts){ if(!ts)return'—'; const d=new Date(ts); return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) }
 function fmtD(ts){ if(!ts)return'—'; return new Date(ts).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'}) }
-function fmtM(n){ return n!=null?'$'+parseFloat(n).toFixed(2):'—' }
+// Moneda derivada del mercado (CU→CUP, DO→DOP, TR→TRY). Sin mercado conocido se usa '$'.
+const MONEDA_MERCADO={CU:'CUP',DO:'DOP',TR:'TRY'};
+function monedaDe(m){ return MONEDA_MERCADO[m]||''; }
+function fmtM(n,m){ if(n==null||n==='') return '—'; const v=parseFloat(n); if(!Number.isFinite(v)) return '—'; const mon=monedaDe(m); return mon?v.toFixed(2)+' '+mon:'$'+v.toFixed(2); }
+function mercadoSocio(id){ const s=sociosMap[id]; return s?(s.mercado||mercadoFromZona(s.zona)):null; }
+function sumPorMoneda(rows,getM){ const o={}; (rows||[]).forEach(r=>{ const v=parseFloat(r.monto); if(!Number.isFinite(v)) return; const k=monedaDe(getM(r))||'$'; o[k]=(o[k]||0)+v; }); return o; }
+function fmtMulti(o,dec=0){ const e=Object.entries(o||{}).filter(([,v])=>Math.abs(v)>0.0001); if(!e.length) return '0'; return e.map(([k,v])=>k==='$'?'$'+v.toFixed(dec):v.toFixed(dec)+' '+k).join(' · '); }
 function stars(v,n=5){ return Array.from({length:n},(_,i)=>`<span class="star-r${i<(v||0)?' on':''}">\u2605</span>`).join('') }
 function setT(id,v){ const e=document.getElementById(id); if(e) e.textContent=v }
 // ══ SISTEMA DE NOTIFICACIONES ══
@@ -1674,12 +1697,12 @@ async function loadKPIs(){
   }
   let qSol=applyMarketFilter(sb.from('solicitudes').select('estado'));
   const ids=await getSocioIdsByMarket();
-  let qMov=sb.from('movimientos').select('monto').eq('tipo','cargo_comision');
+  let qMov=sb.from('movimientos').select('monto,socio_id').eq('tipo','cargo_comision');
   if(Array.isArray(ids)){ if(!ids.length){setKpis({pend:0,asig:0,comp:0,caja:0});return;} qMov=qMov.in('socio_id',ids); }
   const [{data:solic},{data:movs}]=await Promise.all([qSol,qMov]);
   const s=solic||[];
-  const ing=(movs||[]).reduce((a,m)=>a+parseFloat(m.monto||0),0);
-  setKpis({pend:s.filter(x=>x.estado==='pendiente').length,asig:s.filter(x=>x.estado==='asignada').length,comp:s.filter(x=>x.estado==='completada').length,caja:Number.isFinite(ing)?ing:0});
+  const caja=sumPorMoneda(movs,m=>mercadoSocio(m.socio_id));
+  setKpis({pend:s.filter(x=>x.estado==='pendiente').length,asig:s.filter(x=>x.estado==='asignada').length,comp:s.filter(x=>x.estado==='completada').length,caja});
 }
 function setKpis({pend=0,asig=0,comp=0,caja=0}={}){
   const p=+pend, a=+asig, c=+comp;
@@ -1687,7 +1710,7 @@ function setKpis({pend=0,asig=0,comp=0,caja=0}={}){
   setT('kpiPend',Number.isFinite(p)?p:0);
   setT('kpiAsig',Number.isFinite(a)?a:0);
   setT('kpiComp',Number.isFinite(c)?c:0);
-  setT('kpiCaja',Number.isFinite(cash)?'$'+cash.toFixed(0):'$0');
+  setT('kpiCaja',(caja&&typeof caja==='object')?fmtMulti(caja):(Number.isFinite(cash)?'$'+cash.toFixed(0):'$0'));
   // Sidebar badge
   const badge=document.getElementById('sb-badge-op');
   const total=p+a;
@@ -1758,7 +1781,7 @@ function buildCardOp(s){
   // Badge afiliado
   const afiDat=(window._afiadosActivos||{})[s.telefono];
   const afiFlag=afiDat?`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;background:var(--y-bg);color:var(--yd);border:1px solid var(--y-border);border-radius:20px;font-size:10px;font-weight:900">🏢 ${esc(PLAN_LABEL[afiDat.tipo]||afiDat.tipo)}</span>`:'';
-  const cierreFlag = cierreRep?`<div class="flag flag-ok">✅ Cierre reportado por el técnico${s.monto_socio!=null?`<div style="margin-top:4px;font-weight:600">Monto: ${fmtM(s.monto_socio)}</div>`:''}</div>`:'';
+  const cierreFlag = cierreRep?`<div class="flag flag-ok">✅ Cierre reportado por el técnico${s.monto_socio!=null?`<div style="margin-top:4px;font-weight:600">Monto: ${fmtM(s.monto_socio,getRecMercado(s))}</div>`:''}</div>`:'';
   const rechazoFlag= rechazoS?`<div class="flag flag-err">❌ Rechazada por el técnico<div style="margin-top:4px;font-weight:600;font-size:12px">${esc(s.motivo_rechazo_socio||'Sin motivo')}</div></div>`:'';
 
   let asignarHTML='';
@@ -1778,6 +1801,7 @@ function buildCardOp(s){
   const btnCompletar = s.estado==='asignada'&&cierreRep?`<button class="btn btn-y" onclick="openCompletar(${s.id})">Aprobar cierre y enviar garantía</button>`:'';
   const btnLiberar   = s.estado==='asignada'&&rechazoS?`<button class="btn btn-g" onclick="liberarPorRechazo(${s.id})">Liberar — volver a pendiente</button>`:'';
   const btnRechazar  = `<button class="btn btn-r btn-sm" onclick="openRechazar(${s.id})">Rechazar</button>`;
+  const btnSinCob    = s.estado==='pendiente'?`<button class="btn btn-g btn-sm" onclick="openSinCobertura(${s.id})">Sin cobertura</button>`:'';
   const btnWASocio   = socioTel?`<button class="btn btn-wa btn-sm" onclick="waSocioAsignado(${s.id})">WA técnico</button>`:'';
 
   return `<div class="op-card status-${statusClass}" id="card-${s.id}">
@@ -1836,7 +1860,7 @@ function buildCardOp(s){
       ${cierreFlag}${rechazoFlag}
       ${asignarHTML}
       <div class="actions-row">
-        ${btnCompletar}${btnLiberar}${btnWASocio}${btnRechazar}
+        ${btnCompletar}${btnLiberar}${btnWASocio}${btnSinCob}${btnRechazar}
       </div>
     </div>
   </div>`;
@@ -1936,7 +1960,7 @@ async function openCompletar(id){
   const {data:sol,error}=await sb.from('solicitudes').select('*').eq('id',id).single();
   if(error||!sol){ toast('No pude cargar la orden'); return }
   if(sol.monto_socio==null){ toast('El técnico aún no reportó el cierre'); return }
-  document.getElementById('comp-monto').value=sol.monto_socio??'';
+  document.getElementById('comp-monto').value=sol.monto_socio??''; { const _l=document.getElementById('comp-monto-lbl'); if(_l) _l.textContent='Monto cobrado ('+(monedaDe(getRecMercado(sol))||'$')+')'; }
   document.getElementById('comp-gar').value=sol.garantia_dias??0;
   document.getElementById('comp-nota').value=sol.nota_socio??'';
   const garDias=sol.garantia_dias!=null?parseInt(sol.garantia_dias,10):0;
@@ -1945,7 +1969,7 @@ async function openCompletar(id){
   const socioNom=sol.socio_asignado?(sociosMap[sol.socio_asignado]?.nombre||'—'):'—';
   const venceTxt=finGarISO?new Date(finGarISO).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}):'No aplica';
   const garTxt=garDias>0?`${garDias} días`:'Sin garantía';
-  const msgCli=CFG.t3.replaceAll('{cliente}',sol.cliente||'').replaceAll('{code}',dbc(id)).replaceAll('{socio}',socioNom).replaceAll('{monto}',fmtM(sol.monto_socio)).replaceAll('{garantia}',garTxt).replaceAll('{vence}',venceTxt).replaceAll('{detalles}',sol.nota_socio||'—');
+  const msgCli=CFG.t3.replaceAll('{cliente}',sol.cliente||'').replaceAll('{code}',dbc(id)).replaceAll('{socio}',socioNom).replaceAll('{monto}',fmtM(sol.monto_socio,getRecMercado(sol))).replaceAll('{garantia}',garTxt).replaceAll('{vence}',venceTxt).replaceAll('{detalles}',sol.nota_socio||'—');
   pendingCompMsg=msgCli; pendingCompTel=sol.telefono||null;
   const ta=document.getElementById('comp-msg'); if(ta) ta.value=msgCli;
 
@@ -1984,22 +2008,50 @@ async function doCompletar(){
   const monto=parseFloat(res?.monto);
   const garDias=parseInt(res?.garantia_dias||0,10);
   const finGarISO=res?.garantia_expira||null;
-  const {data:sol}=await sb.from('solicitudes').select('cliente,telefono,socio_asignado,nota_socio').eq('id',cId).single();
+  const {data:sol}=await sb.from('solicitudes').select('cliente,telefono,socio_asignado,nota_socio,mercado,zona').eq('id',cId).single();
   try{ await sb.from('garantias').insert({recibo:dbc(cId),telefono:sol?.telefono||null,falla:null,estado:'activa',garantia_dias:garDias,garantia_expira:finGarISO,socio_id:sol?.socio_asignado||null}); }catch(_){}
   // ── t3 AUTOMÁTICO al cliente ──
   if(sol?.telefono){
     const socioNom=sol.socio_asignado?(sociosMap[sol.socio_asignado]?.nombre||'—'):'—';
     const venceTxt=finGarISO?new Date(finGarISO).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}):'No aplica';
     const garTxt=garDias>0?`${garDias} días`:'Sin garantía';
-    const msgT3=CFG.t3.replaceAll('{cliente}',sol.cliente||'').replaceAll('{code}',dbc(cId)).replaceAll('{socio}',socioNom).replaceAll('{monto}',fmtM(monto)).replaceAll('{garantia}',garTxt).replaceAll('{vence}',venceTxt).replaceAll('{detalles}',sol.nota_socio||'—');
+    const msgT3=CFG.t3.replaceAll('{cliente}',sol.cliente||'').replaceAll('{code}',dbc(cId)).replaceAll('{socio}',socioNom).replaceAll('{monto}',fmtM(monto,getRecMercado(sol))).replaceAll('{garantia}',garTxt).replaceAll('{vence}',venceTxt).replaceAll('{detalles}',sol.nota_socio||'—');
     setTimeout(()=>wa(sol.telefono,msgT3),1200);
   }
   window._compAfiId=null;
   pendingCompId=null;
   closeModal('comp');
   toast('Orden completada ✓ — mensaje enviado al cliente','ok');
-  logActividad('completar',cId,`Monto: ${fmtM(monto)}`);
+  logActividad('completar',cId,`Monto: ${fmtM(monto,getRecMercado(sol))}`);
   rst(); loadOp(); loadKPIs();
+}
+
+async function openSinCobertura(id){
+  const e=document.getElementById('err-cob'); if(e){ e.textContent=''; e.classList.remove('v'); }
+  const {data:sol,error}=await sb.from('solicitudes').select('id,cliente,telefono,servicio,municipio,zona,estado').eq('id',id).single();
+  if(error||!sol){ toast('No pude cargar la orden'); return }
+  if(sol.estado!=='pendiente'){ toast('Solo una orden pendiente puede marcarse sin cobertura'); return }
+  pendingCobId=id; pendingCobTel=sol.telefono||null;
+  pendingCobMsg=CFG.t5.replaceAll('{cliente}',sol.cliente||'').replaceAll('{code}',dbc(sol.id)).replaceAll('{servicio}',sol.servicio||'tu servicio').replaceAll('{municipio}',sol.municipio||'tu zona');
+  document.getElementById('cob-nota').value=''; document.getElementById('cob-msg').value=pendingCobMsg;
+  const b=document.getElementById('btn-cob'); b.disabled=false; b.textContent='Confirmar y avisar al cliente';
+  openModal('cob');
+}
+async function doSinCobertura(){
+  const id=pendingCobId; if(!id) return;
+  const btn=document.getElementById('btn-cob'); const err=document.getElementById('err-cob');
+  btn.disabled=true; btn.innerHTML='<span class="sp"></span>Procesando...';
+  const nota=document.getElementById('cob-nota').value.trim();
+  const {data:upd,error}=await sb.from('solicitudes')
+    .update({estado:'sin_cobertura',sub_estado:null,motivo_rechazo:'Sin cobertura'+(nota?': '+nota:''),motivo_rechazo_ts:new Date().toISOString()})
+    .eq('id',id).eq('estado','pendiente').select('id');
+  if(error||!upd?.length){ err.textContent=error?error.message:'La orden ya no está pendiente.'; err.classList.add('v'); btn.disabled=false; btn.textContent='Confirmar y avisar al cliente'; return }
+  const tel=pendingCobTel, msg=pendingCobMsg;
+  pendingCobId=null; closeModal('cob');
+  toast('Orden marcada sin cobertura ✓',3500,'ok');
+  logActividad('sin_cobertura',id,nota||'Sin técnico disponible');
+  if(tel) setTimeout(()=>wa(tel,msg),400);
+  loadOp(); loadKPIs();
 }
 
 async function doRechazar(){
@@ -2057,7 +2109,7 @@ async function loadHi(){
         ${s.valoracion?`<div class="stars-r">${stars(s.valoracion)}</div>`:''}
       </div>
       <div>
-        <div class="hist-monto">${fmtM(s.monto)}</div>
+        <div class="hist-monto">${fmtM(s.monto,getRecMercado(s))}</div>
         <div class="hist-date">${fmtD(s.fecha_fin)}</div>
       </div>
     </div>`;
@@ -2142,7 +2194,7 @@ function buildSocioCard(s){
       <div class="info-grid" style="margin-bottom:10px">
         <div class="info-item"><span class="info-lbl">Teléfono</span><a href="tel:${esc(telL)}" class="call-link">${esc(s.telefono||'—')}</a></div>
         <div class="info-item"><span class="info-lbl">Email</span><span class="info-val">${esc(s.email||'—')}</span></div>
-        <div class="info-item"><span class="info-lbl">Deuda</span><span class="info-val" style="font-weight:700;color:${(s.deuda||0)>0?'var(--err)':'var(--ok)'}">${fmtM(s.deuda)}</span></div>
+        <div class="info-item"><span class="info-lbl">Deuda</span><span class="info-val" style="font-weight:700;color:${(s.deuda||0)>0?'var(--err)':'var(--ok)'}">${fmtM(s.deuda,s.mercado||mercadoFromZona(s.zona))}</span></div>
         <div class="info-item"><span class="info-lbl">Trabajos</span><span class="info-val">${s.trabajos||0}</span></div>
         <div class="info-item"><span class="info-lbl">Rating</span><span class="info-val">${s.rating_avg?parseFloat(s.rating_avg).toFixed(1)+' ★':'—'}${s.rating_avg?`<div class="stars-r" style="justify-content:flex-start;margin-top:3px">${starsSoc}</div>`:''}</span></div>
         <div class="info-item"><span class="info-lbl">Comisión</span><span class="info-val">${s.comision||15}%</span></div>
@@ -2273,7 +2325,7 @@ async function loadCaja(){
   else{ elC.innerHTML=socs.map(s=>`<div class="caja-card" style="margin-bottom:10px">
     <div class="caja-hdr">
       <div><div class="caja-nombre">${esc(s.nombre)}</div><div class="caja-sub">${s.telefono||'Sin teléfono'}</div></div>
-      <div style="text-align:right"><div class="caja-deuda">${fmtM(s.deuda)}</div><div class="caja-sub">Deuda</div></div>
+      <div style="text-align:right"><div class="caja-deuda">${fmtM(s.deuda,s.mercado||mercadoFromZona(s.zona))}</div><div class="caja-sub">Deuda</div></div>
     </div>
     <div class="actions-row" style="margin-top:12px">
       <button class="btn btn-y btn-sm" onclick="openCaja(${s.id},'liquidar')">Liquidar todo</button>
@@ -2287,7 +2339,7 @@ async function loadCaja(){
   sel.innerHTML='<option value="">Todos los técnicos</option>'+Object.values(sociosMap).filter(s=>s&&(getMercadoAdmin()==='ALL'||USER_ROLE!=='admin'||s.mercado===getMercadoAdmin())).map(s=>`<option value="${s.id}" ${s.id==prev?'selected':''}>${esc(s.nombre)}${s.mercado?' · '+s.mercado:''}</option>`).join('');
   loadMovs();
 }
-function openCaja(id,tipo){ pendingCajaId=id; pendingCajaTipo=tipo; const t={liquidar:'Liquidar deuda',pago:'Registrar pago',ajuste:'Ajuste manual'}; setT('caja-title',t[tipo]||'Movimiento'); document.getElementById('caja-monto').value=''; document.getElementById('caja-monto').placeholder=(tipo==='liquidar'?'No hace falta: se salda toda la deuda':'0.00'); document.getElementById('caja-nota').value=''; document.getElementById('err-caja').classList.remove('v'); openModal('caja'); }
+function openCaja(id,tipo){ pendingCajaId=id; pendingCajaTipo=tipo; { const _lb=document.getElementById('caja-monto-lbl'); if(_lb) _lb.textContent='Monto ('+(monedaDe(mercadoSocio(id))||'$')+')'; } const t={liquidar:'Liquidar deuda',pago:'Registrar pago',ajuste:'Ajuste manual'}; setT('caja-title',t[tipo]||'Movimiento'); document.getElementById('caja-monto').value=''; document.getElementById('caja-monto').placeholder=(tipo==='liquidar'?'No hace falta: se salda toda la deuda':'0.00'); document.getElementById('caja-nota').value=''; document.getElementById('err-caja').classList.remove('v'); openModal('caja'); }
 async function doCajaOp(){
   const tipo=pendingCajaTipo;
   const monto=parseFloat(document.getElementById('caja-monto').value);
@@ -2299,7 +2351,7 @@ async function doCajaOp(){
   const {data,error}=await sb.rpc('registrar_movimiento_caja',{p_socio:pendingCajaId,p_tipo:tipo,p_monto:tipo==='liquidar'?null:monto,p_nota:nota||null});
   btn.disabled=false; btn.innerHTML='Confirmar';
   if(error) return showErr(error.message);
-  closeModal('caja'); toast('Movimiento registrado ✓ — deuda: '+fmtM(data?.deuda_nueva),3500,'ok'); loadCaja();
+  closeModal('caja'); toast('Movimiento registrado ✓ — deuda: '+fmtM(data?.deuda_nueva,mercadoSocio(pendingCajaId)),3500,'ok'); loadCaja();
 }
 async function loadMovs(){
   const el=document.getElementById('lista-movs'); el.innerHTML='<div class="loading">Cargando...</div>';
@@ -2310,6 +2362,9 @@ async function loadMovs(){
   const {data,error}=await q;
   if(error){ el.innerHTML=`<div class="empty"><span class="empty-txt">Error: ${esc(error.message)}</span></div>`; return }
   if(!data?.length){ el.innerHTML='<div class="empty"><span class="empty-ico">◎</span><span class="empty-txt">Sin movimientos</span></div>'; return }
+  const solIds=[...new Set(data.filter(m=>!m.socio_id&&m.solicitud_id).map(m=>m.solicitud_id))];
+  const solMerc={};
+  if(solIds.length){ const {data:ss}=await sb.from('solicitudes').select('id,mercado,zona').in('id',solIds); (ss||[]).forEach(x=>{ solMerc[x.id]=getRecMercado(x); }); }
   el.innerHTML=data.map(m=>{
     const socNom=sociosMap[m.socio_id]?.nombre||'—';
     const esPago=['pago','liquidar','ajuste_negativo'].includes(m.tipo);
@@ -2329,11 +2384,11 @@ async function loadMovs(){
         <div class="mov-tipo" style="color:${tipoColor}">${esc(tipoLabel)}${m.socio_id?` · ${esc(socNom)}`:''}</div>
         <div class="mov-nota">${esc(m.nota||'')} · ${fmt(m.created_at)}</div>
       </div>
-      <span class="mov-monto ${esPago?'pago':'cargo'}">${esPago?'−':'+'}${fmtM(m.monto)}</span>
+      <span class="mov-monto ${esPago?'pago':'cargo'}">${esPago?'−':'+'}${fmtM(m.monto,m.socio_id?mercadoSocio(m.socio_id):solMerc[m.solicitud_id])}</span>
     </div>`;
   }).join('');
 }
-async function waCobro(id){ const soc=sociosMap[id]; if(!soc?.telefono){ toast('Sin teléfono'); return } const {data}=await sb.from('socios').select('deuda').eq('id',id).single(); const deuda=parseFloat(data?.deuda||0); wa(soc.telefono,`Hola ${soc.nombre} 👋\n\nTienes una deuda pendiente de *${fmtM(deuda)}* con dbarrio.\n\nCuando puedas, coordina el pago.\n\n— dbarrio`); }
+async function waCobro(id){ const soc=sociosMap[id]; if(!soc?.telefono){ toast('Sin teléfono'); return } const {data}=await sb.from('socios').select('deuda').eq('id',id).single(); const deuda=parseFloat(data?.deuda||0); wa(soc.telefono,`Hola ${soc.nombre} 👋\n\nTienes una deuda pendiente de *${fmtM(deuda,mercadoSocio(id))}* con dbarrio.\n\nCuando puedas, coordina el pago.\n\n— dbarrio`); }
 
 // ══ SOPORTE ══
 async function loadSoporte(){
@@ -2431,10 +2486,10 @@ async function crearVisitaGarantia(reclamoId){
     zona:          solOrig?.zona||null,
     estado:        'pendiente',
     fecha_ts:      new Date().toISOString(),
-    consent_texto: 'garantia v1',
+    consent_texto: 'reclamo garantia v1',
     nota_admin:    `Visita de garantía — reclamo original #${reclamoId} — orden ${r.codigo_servicio||''}`,
     socio_asignado:r.socio_id||solOrig?.socio_asignado||null,
-    mercado:       solOrig?.mercado||getMercadoAdmin()||'CU',
+    mercado:       solOrig?.mercado||(getMercadoAdmin()!=='ALL'?getMercadoAdmin():'CU'),
   }).select('id').single();
 
   if(error){toast('Error al crear visita: '+error.message);return;}
@@ -2512,6 +2567,14 @@ async function loadStats(){
   const porServicio={}; sols.forEach(s=>{ const sv=s.servicio||'Sin especificar'; porServicio[sv]=(porServicio[sv]||0)+1; });
   const socioStats=(socios||[]).map(s=>({nombre:s.nombre,trabajos:s.trabajos||0,rating:s.rating_avg?parseFloat(s.rating_avg).toFixed(1):'—'})).sort((a,b)=>b.trabajos-a.trabajos).slice(0,6);
 
+  const mercSoc={}; (socios||[]).forEach(s=>{ mercSoc[s.id]=s.mercado||null; });
+  const ingMon=sumPorMoneda(movs,m=>mercSoc[m.socio_id]);
+  const ingMon7=sumPorMoneda(movs.filter(m=>new Date(m.created_at)>=hace7),m=>mercSoc[m.socio_id]);
+  // Demanda sin cubrir: órdenes marcadas sin cobertura, por servicio y zona
+  const sinCob=sols.filter(s=>s.estado==='sin_cobertura');
+  const demanda={}; sinCob.forEach(s=>{ const k=(s.servicio||'Sin especificar')+'|'+(s.zona||'sin zona'); demanda[k]=(demanda[k]||0)+1; });
+  const demandaRows=Object.entries(demanda).sort((a,b)=>b[1]-a[1]);
+
   el.innerHTML=`
     <!-- KPIs NUEVOS en tiempo real -->
     <div class="stat-grid" style="margin-bottom:14px">
@@ -2531,9 +2594,9 @@ async function loadStats(){
         <div class="stat-sub">promedio 7d</div>
       </div>
       <div class="stat-card s-blue">
-        <div class="stat-n blue">$${ingresos7d.toFixed(0)}</div>
+        <div class="stat-n blue" style="font-size:22px">${fmtMulti(ingMon7)}</div>
         <div class="stat-lbl">Ingresos 7d</div>
-        <div class="stat-sub">vs $${ingresos.toFixed(0)} total</div>
+        <div class="stat-sub">vs ${fmtMulti(ingMon)} total</div>
       </div>
     </div>
 
@@ -2545,7 +2608,7 @@ async function loadStats(){
         <div class="stat-sub">${completadas.length} completadas</div>
       </div>
       <div class="stat-card s-green">
-        <div class="stat-n green">$${ingresos.toFixed(0)}</div>
+        <div class="stat-n green" style="font-size:22px">${fmtMulti(ingMon)}</div>
         <div class="stat-lbl">Comisiones total</div>
         <div class="stat-sub">${movs.length} registros</div>
       </div>
@@ -2558,6 +2621,20 @@ async function loadStats(){
         <div class="stat-n blue">${avgDias.toFixed(1)}d</div>
         <div class="stat-lbl">Tiempo cierre</div>
         <div class="stat-sub">solicitud → fin</div>
+      </div>
+    </div>
+
+    <!-- Demanda sin cubrir -->
+    <div class="panel open" id="panel-cob-st">
+      <div class="panel-hdr" onclick="togglePanel('panel-cob-st')">
+        <div class="panel-hdr-left"><span class="panel-title">Demanda sin cubrir</span><span class="panel-sub">${sinCob.length} solicitud${sinCob.length===1?'':'es'} sin técnico disponible</span></div>
+        <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="panel-body" style="padding:0">
+        ${demandaRows.length?demandaRows.map(([k,n])=>{
+          const [srv,zona]=k.split('|');
+          return `<div class="data-row"><div style="flex:1;min-width:0"><div class="data-label">${esc(srv)}</div><div style="font-size:10px;color:var(--g2);margin-top:1px">${esc(ZONA_LABEL[zona]||zona)}</div></div><span class="data-val">${n}</span></div>`;
+        }).join(''):'<div class="empty" style="padding:24px"><span class="empty-txt">Aún no hay demanda sin cubrir registrada</span></div>'}
       </div>
     </div>
 
@@ -2781,13 +2858,13 @@ async function pagarTecnicoAfiliado(afiId){
   const pendiente=parseFloat(a.pago_tecnico_pendiente||0);
   if(pendiente<=0){toast('No hay pago pendiente para este técnico');return;}
   if(!a.socio_id){toast('Este plan no tiene técnico asignado');return;}
-  if(!confirm(`¿Confirmar pago de ${fmtM(pendiente)} al técnico ${sociosMap[a.socio_id]?.nombre||'—'}?`)) return;
+  if(!confirm(`¿Confirmar pago de ${fmtM(pendiente,mercadoSocio(a.socio_id))} al técnico ${sociosMap[a.socio_id]?.nombre||'—'}?`)) return;
   // Pago atómico (movimiento + deuda) en el servidor
   const {error:ep}=await sb.rpc('registrar_movimiento_caja',{p_socio:a.socio_id,p_tipo:'pago',p_monto:pendiente,p_nota:`Pago servicios incluidos Plan ${PLAN_LABEL[a.tipo]||a.tipo} — ${a.nombre}`});
   if(ep){toast('Error: '+ep.message);return;}
   // Resetear pago pendiente del afiliado
   await sb.from('afiliados').update({pago_tecnico_pendiente:0}).eq('id',afiId);
-  toast(`Pago de ${fmtM(pendiente)} registrado ✓`);
+  toast(`Pago de ${fmtM(pendiente,mercadoSocio(a.socio_id))} registrado ✓`);
   loadAfiliados(); loadSociosMap();
 }
 
@@ -2829,10 +2906,10 @@ async function waAfiliado(id){
 }
 
 // ══ AJUSTES ══
-function loadAjsUI(){ ['wa','com','t1','t4','t2','t3'].forEach(k=>{ const el=document.getElementById('aj-'+k); if(el) el.value=CFG[k]; }); }
+function loadAjsUI(){ ['wa','com','t1','t4','t2','t3','t5'].forEach(k=>{ const el=document.getElementById('aj-'+k); if(el) el.value=CFG[k]; }); }
 function saveWA(){ CFG.wa=document.getElementById('aj-wa').value.trim(); toast('Número guardado ✓') }
 function saveComision(){ CFG.com=parseFloat(document.getElementById('aj-com').value)||15; toast('Comisión guardada ✓') }
-function saveTemplates(){ ['t1','t4','t2','t3'].forEach(k=>{ const el=document.getElementById('aj-'+k); if(el) CFG[k]=el.value; }); toast('Templates guardados ✓') }
+function saveTemplates(){ ['t1','t4','t2','t3','t5'].forEach(k=>{ const el=document.getElementById('aj-'+k); if(el) CFG[k]=el.value; }); toast('Templates guardados ✓') }
 
 // ══ ROL UI ══
 function applyRoleUI(){
