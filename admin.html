@@ -768,6 +768,10 @@ button{font-family:var(--f);cursor:pointer}
   </div>
   <div class="sb-divider"></div>
   <span class="sb-group-label">Sistema</span>
+  <div class="sb-item" id="nav-zc" onclick="goSec('zc')" style="display:none">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM8 7h7"/></svg>
+    Zona db
+  </div>
   <div class="sb-item" id="nav-enc" onclick="goSec('enc')" style="display:none">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
     Encargados
@@ -1029,6 +1033,30 @@ button{font-family:var(--f);cursor:pointer}
   <div id="lista-enc"><div class="loading">Cargando...</div></div>
 </div>
 
+<!-- ZONA DB (contenido público) -->
+<div class="section" id="sec-zc">
+  <div class="sec-hdr">
+    <div class="sec-hdr-left">
+      <div class="sec-title">Zona db</div>
+      <div class="sec-sub">Vídeos, noticias, datos y consejos que ve el público</div>
+    </div>
+    <button class="btn btn-y btn-sm" onclick="openZc()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nuevo
+    </button>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <select id="zc-filtro" onchange="renderZc()" class="form-input" style="max-width:200px;font-size:12px;padding:7px 9px">
+      <option value="">Todos los tipos</option><option value="video">Vídeos</option><option value="noticia">Noticias</option><option value="dato">Datos</option><option value="historia">Historias</option><option value="consejo">Consejos</option>
+    </select>
+    <select id="zc-estado" onchange="renderZc()" class="form-input" style="max-width:200px;font-size:12px;padding:7px 9px">
+      <option value="">Publicados y borradores</option><option value="pub">Solo publicados</option><option value="bor">Solo borradores</option>
+    </select>
+    <a class="btn btn-g btn-sm" href="zona-db.html" target="_blank" rel="noopener">Ver página pública ↗</a>
+  </div>
+  <div id="lista-zc"><div class="loading">Cargando...</div></div>
+</div>
+
 <!-- AJUSTES -->
 <div class="section" id="sec-aj">
   <div class="sec-hdr">
@@ -1175,6 +1203,43 @@ button{font-family:var(--f);cursor:pointer}
 </div></div>
 
 <!-- MODAL ENCARGADO -->
+<div class="ov" id="ov-zc" onclick="if(event.target===this)closeModal('zc')">
+<div class="sheet"><div class="pill"></div>
+  <div class="sheet-hdr"><span class="sheet-title" id="zc-titulo-modal">Nuevo contenido</span><button class="sheet-x" onclick="closeModal('zc')">&times;</button></div>
+  <div class="mbody">
+    <div class="fg"><label>Tipo</label>
+      <select id="zc-tipo" onchange="zcTipoChange()">
+        <option value="video">Vídeo (YouTube)</option><option value="noticia">Noticia</option><option value="dato">Dato con fuente</option>
+        <option value="historia">Historia rápida</option><option value="consejo">Consejo / señal de alerta</option>
+      </select></div>
+    <div class="fg"><label>Título</label><input id="zc-titulo" type="text" maxlength="160" placeholder="Claro y corto"/></div>
+    <div class="fg" id="zc-g-video"><label>Enlace del vídeo de YouTube</label><input id="zc-video" type="text" placeholder="https://www.youtube.com/watch?v=..."/>
+      <span style="font-size:11px;color:var(--g1)">Sirve cualquier enlace de YouTube (youtu.be, watch, shorts) o el código de 11 caracteres.</span></div>
+    <div class="fg"><label id="zc-lbl-resumen">Resumen</label><textarea id="zc-resumen" rows="3" maxlength="600" placeholder="En tus palabras, 1-3 frases"></textarea></div>
+    <div class="fg" id="zc-g-cuerpo"><label>Lo que hay que saber / qué hacer</label><textarea id="zc-cuerpo" rows="3" maxlength="3000"></textarea></div>
+    <div class="fg" id="zc-g-url"><label id="zc-lbl-url">Enlace a la fuente (https)</label><input id="zc-url" type="text" placeholder="https://..."/></div>
+    <div id="zc-g-fuente" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label>Fuente (medio u organismo)</label><input id="zc-fuente" type="text" maxlength="120"/></div>
+      <div class="fg"><label>Fecha de la fuente</label><input id="zc-fecha" type="date"/></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label>Servicio</label>
+        <select id="zc-servicio"><option value="">General</option><option>Electricidad</option><option>Plomería</option><option>Refrigeración</option><option>Electrodomésticos</option><option>Televisión / audio</option><option>Computadoras</option><option>Celulares</option><option>Cerrajería</option></select></div>
+      <div class="fg" id="zc-g-urg"><label>Urgencia</label>
+        <select id="zc-urg"><option value="">Sin urgencia</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div class="fg"><label>Mercado</label><select id="zc-mercado"><option value="ALL">Todos</option><option value="CU">Cuba</option><option value="DO">Rep. Dominicana</option><option value="TR">Turquía</option></select></div>
+      <div class="fg"><label>Idioma</label><select id="zc-idioma"><option value="es">Español</option><option value="tr">Turco</option><option value="en">Inglés</option></select></div>
+      <div class="fg"><label>Orden</label><input id="zc-orden" type="number" value="0" step="1"/></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600"><input type="checkbox" id="zc-destacado"/> Destacado (sale primero)</label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700"><input type="checkbox" id="zc-publicado"/> Publicar ya (si no, queda como borrador)</label>
+    <div class="err-box" id="err-zc"></div>
+    <button class="btn btn-y btn-full" id="btn-zc" onclick="guardarZc()">Guardar</button>
+  </div>
+</div></div>
+
 <div class="ov" id="ov-enc" onclick="if(event.target===this)closeModal('enc')">
 <div class="sheet"><div class="pill"></div>
   <div class="sheet-hdr"><span class="sheet-title">Nuevo encargado</span><button class="sheet-x" onclick="closeModal('enc')">&times;</button></div>
@@ -1573,6 +1638,7 @@ function goSec(id){
   if(id==='afi') loadAfiliados();
   if(id==='st'&&USER_ROLE==='admin') loadStats();
   if(id==='enc'&&USER_ROLE==='admin') loadEncargados();
+  if(id==='zc'&&USER_ROLE==='admin') loadZonaContenido();
   if(id==='log'&&USER_ROLE==='admin') loadActivityLog();
 }
 function toggleSidebar(){ document.getElementById('sidebar')?.classList.toggle('open'); document.getElementById('sb-overlay')?.classList.toggle('open'); }
@@ -2918,8 +2984,8 @@ function applyRoleUI(){
   if(isEnc&&role){ role.textContent='ZONA: '+(USER_ZONAS.length>1?USER_ZONAS.map(z=>z.toUpperCase()).join('+'):(USER_ZONA||'').toUpperCase()); }
   if(isEnc){
     // Ocultar solo lo financiero y de configuración global
-    ['nav-ca','nav-aj','nav-enc','nav-log','nav-st'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
-    ['sec-ca','sec-aj','sec-enc','sec-log','sec-st'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.style.display='none'; el.classList.remove('active'); } });
+    ['nav-ca','nav-aj','nav-enc','nav-log','nav-st','nav-zc'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
+    ['sec-ca','sec-aj','sec-enc','sec-log','sec-st','sec-zc'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.style.display='none'; el.classList.remove('active'); } });
     // Dar acceso a soporte, afiliados e historial
     ['nav-sp','nav-afi','nav-hi'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='flex'; });
     // Ocultar KPI de caja
@@ -2928,8 +2994,121 @@ function applyRoleUI(){
     window._encargadoMode=true;
   } else {
     window._encargadoMode=false;
-    ['nav-enc','nav-log','nav-st','nav-afi'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='flex'; });
+    ['nav-enc','nav-log','nav-st','nav-afi','nav-zc'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='flex'; });
   }
+}
+
+// ══ ZONA DB (contenido público) ══
+let ZC_ROWS=[], ZC_EDIT=null;
+const ZC_TIPOS={video:'Vídeo',noticia:'Noticia',dato:'Dato',historia:'Historia',consejo:'Consejo'};
+function zcParseYT(v){
+  v=(v||'').trim();
+  const ok=x=>x&&/^[A-Za-z0-9_-]{11}$/.test(x)?x:null;
+  if(ok(v)) return v;
+  try{
+    const u=new URL(v); const h=u.hostname.replace(/^www\.|^m\./,'');
+    if(h==='youtu.be') return ok(u.pathname.slice(1,12));
+    if(h==='youtube.com'||h==='youtube-nocookie.com'){
+      const q=u.searchParams.get('v'); if(ok(q)) return q;
+      const m=u.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/); return m?ok(m[1]):null;
+    }
+  }catch(e){}
+  return null;
+}
+function zcTipoChange(){
+  const t=document.getElementById('zc-tipo').value;
+  const show=(id,on)=>{ const el=document.getElementById(id); if(el) el.style.display=on?'':'none'; };
+  show('zc-g-video',t==='video');
+  show('zc-g-cuerpo',t==='historia'||t==='consejo');
+  show('zc-g-urg',t==='consejo');
+  show('zc-g-url',t==='noticia'||t==='dato');
+  show('zc-g-fuente',t==='noticia'||t==='dato');
+  document.getElementById('zc-lbl-url').textContent=t==='noticia'?'Enlace a la noticia (https) — obligatorio':'Enlace a la fuente (https) — opcional';
+  document.getElementById('zc-lbl-resumen').textContent=t==='dato'?'Qué significa el dato':'Resumen';
+  const g=document.getElementById('zc-g-fuente'); if(g) g.style.display=(t==='noticia'||t==='dato')?'grid':'none';
+}
+async function loadZonaContenido(){
+  const el=document.getElementById('lista-zc'); if(!el) return;
+  el.innerHTML='<div class="loading">Cargando...</div>';
+  const {data,error}=await sb.from('zona_contenido').select('*').order('created_at',{ascending:false});
+  if(error){
+    el.innerHTML=`<div class="empty"><span class="empty-txt">${/does not exist|relation/i.test(error.message||'')?'Falta crear la tabla: ejecuta zona_contenido.sql en Supabase.':'Error: '+esc(error.message)}</span></div>`;
+    return;
+  }
+  ZC_ROWS=data||[]; renderZc();
+}
+function renderZc(){
+  const el=document.getElementById('lista-zc'); if(!el) return;
+  const ft=document.getElementById('zc-filtro')?.value||'', fe=document.getElementById('zc-estado')?.value||'';
+  const rows=ZC_ROWS.filter(r=>(!ft||r.tipo===ft)&&(!fe||(fe==='pub'?r.publicado:!r.publicado)));
+  if(!rows.length){ el.innerHTML='<div class="empty"><span class="empty-ico">◎</span><span class="empty-txt">No hay contenido con ese filtro</span></div>'; return; }
+  el.innerHTML=rows.map(r=>{
+    const meta=[ZC_TIPOS[r.tipo]||r.tipo, r.servicio||'General', r.mercado==='ALL'?'Todos los mercados':r.mercado, (r.idioma||'es').toUpperCase()];
+    if(r.fuente) meta.push('Fuente: '+r.fuente+(r.fecha_fuente?' · '+r.fecha_fuente:''));
+    return `<div class="enc-card" style="margin-bottom:8px">
+      <div class="enc-info">
+        <div class="enc-name">${esc(r.titulo)}</div>
+        <div class="enc-meta">${meta.map(esc).join(' · ')}</div>
+        <div style="margin-top:4px"><span class="chip ${r.publicado?'cc':'cr'}">${r.publicado?'publicado':'borrador'}</span>${r.destacado?' <span class="chip ca">destacado</span>':''}</div>
+      </div>
+      <div class="enc-actions">
+        <button class="btn btn-sm ${r.publicado?'btn-g':'btn-y'}" onclick="toggleZc(${Number(r.id)},${!r.publicado})">${r.publicado?'Ocultar':'Publicar'}</button>
+        <button class="btn btn-g btn-sm" onclick="openZc(${Number(r.id)})">Editar</button>
+        <button class="btn btn-r btn-sm" onclick="borrarZc(${Number(r.id)})">Borrar</button>
+      </div></div>`;
+  }).join('');
+}
+function openZc(id){
+  ZC_EDIT=id?ZC_ROWS.find(r=>r.id===id):null;
+  const r=ZC_EDIT||{tipo:'video',titulo:'',resumen:'',cuerpo:'',servicio:'',urgencia:'',url:'',video_id:'',fuente:'',fecha_fuente:'',mercado:'ALL',idioma:'es',destacado:false,orden:0,publicado:false};
+  const set=(i,v)=>{ const el=document.getElementById(i); if(el) el.value=v==null?'':v; };
+  set('zc-tipo',r.tipo); set('zc-titulo',r.titulo); set('zc-resumen',r.resumen); set('zc-cuerpo',r.cuerpo);
+  set('zc-servicio',r.servicio||''); set('zc-urg',r.urgencia||''); set('zc-url',r.url);
+  set('zc-video',r.video_id?'https://youtu.be/'+r.video_id:''); set('zc-fuente',r.fuente); set('zc-fecha',r.fecha_fuente);
+  set('zc-mercado',r.mercado||'ALL'); set('zc-idioma',r.idioma||'es'); set('zc-orden',r.orden||0);
+  document.getElementById('zc-destacado').checked=!!r.destacado; document.getElementById('zc-publicado').checked=!!r.publicado;
+  document.getElementById('zc-titulo-modal').textContent=ZC_EDIT?'Editar contenido':'Nuevo contenido';
+  const err=document.getElementById('err-zc'); err.textContent=''; err.classList.remove('v');
+  const btn=document.getElementById('btn-zc'); btn.disabled=false; btn.textContent='Guardar';
+  zcTipoChange(); openModal('zc');
+}
+async function guardarZc(){
+  const g=i=>(document.getElementById(i)?.value||'').trim();
+  const err=document.getElementById('err-zc'), btn=document.getElementById('btn-zc');
+  const fail=m=>{ err.textContent=m; err.classList.add('v'); };
+  err.classList.remove('v');
+  const tipo=g('zc-tipo'), titulo=g('zc-titulo');
+  if(titulo.length<3) return fail('Escribe un título (mínimo 3 letras).');
+  const p={tipo,titulo,resumen:g('zc-resumen')||null,cuerpo:null,servicio:g('zc-servicio')||null,urgencia:null,url:null,video_id:null,fuente:null,fecha_fuente:null,
+    mercado:g('zc-mercado')||'ALL',idioma:g('zc-idioma')||'es',orden:parseInt(g('zc-orden'),10)||0,
+    destacado:document.getElementById('zc-destacado').checked,publicado:document.getElementById('zc-publicado').checked};
+  if(tipo==='video'){ const id=zcParseYT(g('zc-video')); if(!id) return fail('No reconozco ese enlace de YouTube. Pega el enlace completo del vídeo.'); p.video_id=id; }
+  if(tipo==='historia'||tipo==='consejo') p.cuerpo=g('zc-cuerpo')||null;
+  if(tipo==='consejo') p.urgencia=g('zc-urg')||null;
+  if(tipo==='noticia'||tipo==='dato'){
+    const u=g('zc-url');
+    if(tipo==='noticia'&&!u) return fail('La noticia necesita el enlace a la fuente.');
+    if(u&&!/^https:\/\/\S+$/.test(u)) return fail('El enlace debe empezar por https://');
+    p.url=u||null; p.fuente=g('zc-fuente')||null; p.fecha_fuente=g('zc-fecha')||null;
+    if(!p.fuente||!p.fecha_fuente) return fail('Las noticias y los datos necesitan fuente y fecha: es lo que da credibilidad.');
+  }
+  btn.disabled=true; btn.textContent='Guardando...';
+  const {error}=ZC_EDIT?await sb.from('zona_contenido').update(p).eq('id',ZC_EDIT.id):await sb.from('zona_contenido').insert(p);
+  if(error){ btn.disabled=false; btn.textContent='Guardar'; return fail('No se pudo guardar: '+error.message); }
+  closeModal('zc'); toast_ok(ZC_EDIT?'Contenido actualizado':(p.publicado?'Publicado':'Guardado como borrador'));
+  loadZonaContenido();
+}
+async function toggleZc(id,pub){
+  const {error}=await sb.from('zona_contenido').update({publicado:pub}).eq('id',id);
+  if(error) return toast_err('Error: '+error.message);
+  toast_ok(pub?'Publicado':'Oculto'); loadZonaContenido();
+}
+async function borrarZc(id){
+  const r=ZC_ROWS.find(x=>x.id===id); if(!r) return;
+  if(!confirm('¿Borrar «'+r.titulo+'»? Esta acción no se puede deshacer. Si solo quieres quitarlo de la web, usa Ocultar.')) return;
+  const {error}=await sb.from('zona_contenido').delete().eq('id',id);
+  if(error) return toast_err('Error: '+error.message);
+  toast_ok('Borrado'); loadZonaContenido();
 }
 
 // ══ ENCARGADOS ══
