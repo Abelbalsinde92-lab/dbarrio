@@ -2287,22 +2287,19 @@ async function loadCaja(){
   sel.innerHTML='<option value="">Todos los técnicos</option>'+Object.values(sociosMap).filter(s=>s&&(getMercadoAdmin()==='ALL'||USER_ROLE!=='admin'||s.mercado===getMercadoAdmin())).map(s=>`<option value="${s.id}" ${s.id==prev?'selected':''}>${esc(s.nombre)}${s.mercado?' · '+s.mercado:''}</option>`).join('');
   loadMovs();
 }
-function openCaja(id,tipo){ pendingCajaId=id; pendingCajaTipo=tipo; const t={liquidar:'Liquidar deuda',pago:'Registrar pago',ajuste:'Ajuste manual'}; setT('caja-title',t[tipo]||'Movimiento'); document.getElementById('caja-monto').value=''; document.getElementById('caja-nota').value=''; document.getElementById('err-caja').classList.remove('v'); openModal('caja'); }
+function openCaja(id,tipo){ pendingCajaId=id; pendingCajaTipo=tipo; const t={liquidar:'Liquidar deuda',pago:'Registrar pago',ajuste:'Ajuste manual'}; setT('caja-title',t[tipo]||'Movimiento'); document.getElementById('caja-monto').value=''; document.getElementById('caja-monto').placeholder=(tipo==='liquidar'?'No hace falta: se salda toda la deuda':'0.00'); document.getElementById('caja-nota').value=''; document.getElementById('err-caja').classList.remove('v'); openModal('caja'); }
 async function doCajaOp(){
+  const tipo=pendingCajaTipo;
   const monto=parseFloat(document.getElementById('caja-monto').value);
   const nota=document.getElementById('caja-nota').value.trim();
-  if(isNaN(monto)||monto<=0){ const e=document.getElementById('err-caja');e.textContent='Ingresa un monto válido.';e.classList.add('v');return }
+  const showErr=msg=>{const e=document.getElementById('err-caja');e.textContent=msg;e.classList.add('v');};
+  if(tipo!=='liquidar'&&(isNaN(monto)||monto<=0)) return showErr('Ingresa un monto válido.');
   const btn=document.getElementById('btn-caja'); btn.disabled=true; btn.innerHTML='<span class="sp"></span>';
-  const {data:soc}=await sb.from('socios').select('deuda,nombre').eq('id',pendingCajaId).single();
-  const deuda=parseFloat(soc?.deuda||0);
-  let nueva=deuda, tipo=pendingCajaTipo;
-  if(tipo==='liquidar') nueva=0;
-  else if(tipo==='pago') nueva=Math.max(0,deuda-monto);
-  else{ nueva=deuda+monto; tipo='ajuste'; }
-  await sb.from('movimientos').insert({socio_id:pendingCajaId,tipo,monto,nota:nota||(tipo==='liquidar'?`Liquidación total — ${soc?.nombre}`:`${tipo} — ${soc?.nombre}`)});
-  await sb.from('socios').update({deuda:nueva.toFixed(2)}).eq('id',pendingCajaId);
+  // Movimiento atómico en el servidor: bloquea al técnico, valida, registra y actualiza la deuda
+  const {data,error}=await sb.rpc('registrar_movimiento_caja',{p_socio:pendingCajaId,p_tipo:tipo,p_monto:tipo==='liquidar'?null:monto,p_nota:nota||null});
   btn.disabled=false; btn.innerHTML='Confirmar';
-  closeModal('caja'); toast('Movimiento registrado ✓'); loadCaja();
+  if(error) return showErr(error.message);
+  closeModal('caja'); toast('Movimiento registrado ✓ — deuda: '+fmtM(data?.deuda_nueva),3500,'ok'); loadCaja();
 }
 async function loadMovs(){
   const el=document.getElementById('lista-movs'); el.innerHTML='<div class="loading">Cargando...</div>';
@@ -2315,7 +2312,7 @@ async function loadMovs(){
   if(!data?.length){ el.innerHTML='<div class="empty"><span class="empty-ico">◎</span><span class="empty-txt">Sin movimientos</span></div>'; return }
   el.innerHTML=data.map(m=>{
     const socNom=sociosMap[m.socio_id]?.nombre||'—';
-    const esPago=['pago','ajuste_negativo'].includes(m.tipo);
+    const esPago=['pago','liquidar','ajuste_negativo'].includes(m.tipo);
     const tipoLabel={
       cargo_comision:'Comisión técnico',
       comision_encargado:'Comisión zona',
@@ -2568,7 +2565,7 @@ async function loadStats(){
     <div class="panel" id="panel-zona-st">
       <div class="panel-hdr" onclick="togglePanel('panel-zona-st')">
         <div class="panel-hdr-left"><span class="panel-title">Órdenes por zona</span></div>
-        <svg class="panel-chevron" width="18" height="18" viewBox="0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
       <div class="panel-body" style="padding:0">
         ${Object.entries(porZona).sort((a,b)=>b[1]-a[1]).map(([zona,n])=>{
@@ -2589,7 +2586,7 @@ async function loadStats(){
     <div class="panel" id="panel-srv-st">
       <div class="panel-hdr" onclick="togglePanel('panel-srv-st')">
         <div class="panel-hdr-left"><span class="panel-title">Servicios más solicitados</span></div>
-        <svg class="panel-chevron" width="18" height="18" viewBox="0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
       <div class="panel-body" style="padding:0">
         ${Object.entries(porServicio).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([srv,n])=>`
@@ -2604,7 +2601,7 @@ async function loadStats(){
     <div class="panel" id="panel-tec-st">
       <div class="panel-hdr" onclick="togglePanel('panel-tec-st')">
         <div class="panel-hdr-left"><span class="panel-title">Técnicos más activos</span></div>
-        <svg class="panel-chevron" width="18" height="18" viewBox="0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
       <div class="panel-body" style="padding:0">
         ${socioStats.length?socioStats.map(s=>`
@@ -2622,7 +2619,7 @@ async function loadStats(){
     <div class="panel" id="panel-enc-st">
       <div class="panel-hdr" onclick="togglePanel('panel-enc-st')">
         <div class="panel-hdr-left"><span class="panel-title">Rendimiento por encargado</span></div>
-        <svg class="panel-chevron" width="18" height="18" viewBox="0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <svg class="panel-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
       <div class="panel-body" style="padding:0">
         ${(encargados||[]).map(e=>{
@@ -2785,19 +2782,9 @@ async function pagarTecnicoAfiliado(afiId){
   if(pendiente<=0){toast('No hay pago pendiente para este técnico');return;}
   if(!a.socio_id){toast('Este plan no tiene técnico asignado');return;}
   if(!confirm(`¿Confirmar pago de ${fmtM(pendiente)} al técnico ${sociosMap[a.socio_id]?.nombre||'—'}?`)) return;
-  // Registrar movimiento de pago al técnico desde dbarrio
-  await sb.from('movimientos').insert({
-    socio_id:a.socio_id,
-    tipo:'pago',
-    monto:pendiente,
-    nota:`Pago servicios incluidos Plan ${PLAN_LABEL[a.tipo]||a.tipo} — ${a.nombre}`
-  });
-  // Actualizar deuda del técnico (restar el pago)
-  const soc=sociosMap[a.socio_id];
-  if(soc){
-    const nuevaDeuda=Math.max(0,parseFloat(soc.deuda||0)-pendiente);
-    await sb.from('socios').update({deuda:nuevaDeuda.toFixed(2)}).eq('id',a.socio_id);
-  }
+  // Pago atómico (movimiento + deuda) en el servidor
+  const {error:ep}=await sb.rpc('registrar_movimiento_caja',{p_socio:a.socio_id,p_tipo:'pago',p_monto:pendiente,p_nota:`Pago servicios incluidos Plan ${PLAN_LABEL[a.tipo]||a.tipo} — ${a.nombre}`});
+  if(ep){toast('Error: '+ep.message);return;}
   // Resetear pago pendiente del afiliado
   await sb.from('afiliados').update({pago_tecnico_pendiente:0}).eq('id',afiId);
   toast(`Pago de ${fmtM(pendiente)} registrado ✓`);
