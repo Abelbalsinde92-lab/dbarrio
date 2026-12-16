@@ -320,13 +320,15 @@ em.yd-fix{font-style:normal;color:#8B6200}
 .srv-opt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;font-family:var(--f);text-align:center}
 .srv-opt:hover{border-color:var(--y);background:var(--y-bg)}
 .srv-opt.selected{border-color:var(--y);background:var(--y-bg);box-shadow:0 0 0 3px var(--y-bg)}
-.srv-opt-ico{font-size:24px;line-height:1}
+.srv-opt-ico{width:38px;height:38px;border-radius:11px;background:var(--ink);color:var(--y);display:grid;place-items:center;transition:background .15s,color .15s}
+.srv-opt-ico svg,.hora-opt-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.srv-opt.selected .srv-opt-ico,.hora-opt.selected .hora-opt-ico{background:var(--y);color:var(--ink)}
 .srv-opt-lbl{font-size:11px;font-weight:700;color:var(--ink);line-height:1.2}
 .hora-opts{display:flex;flex-direction:column;gap:6px}
 .hora-opt{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;font-family:var(--f)}
 .hora-opt:hover{border-color:var(--y);background:var(--y-bg)}
 .hora-opt.selected{border-color:var(--y);background:var(--y-bg);box-shadow:0 0 0 3px var(--y-bg)}
-.hora-opt-ico{font-size:18px;flex-shrink:0}
+.hora-opt-ico{width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--y);display:grid;place-items:center;flex-shrink:0;transition:background .15s,color .15s}
 .hora-opt-txt{font-size:13px;font-weight:600;color:var(--ink)}
 .hora-opt-sub{font-size:11px;color:#4B5563}
 .fg{display:flex;flex-direction:column;gap:6px}
@@ -746,15 +748,15 @@ em.yd-fix{font-style:normal;color:#8B6200}
       <div class="fg">
         <label>Tipo de servicio</label>
         <div class="srv-selector" id="srv-selector" role="group" aria-label="Tipo de servicio">
-          <button class="srv-opt" data-srv="Electrodomésticos" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">🧺</span><span class="srv-opt-lbl">Electro-domésticos</span></button>
-          <button class="srv-opt" data-srv="Plomería" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">🚿</span><span class="srv-opt-lbl">Plomería</span></button>
-          <button class="srv-opt" data-srv="Electricidad" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">⚡</span><span class="srv-opt-lbl">Electricidad</span></button>
-          <button class="srv-opt" data-srv="Refrigeración" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">❄️</span><span class="srv-opt-lbl">Refrigeración</span></button>
-          <button class="srv-opt" data-srv="Televisión / audio" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">📺</span><span class="srv-opt-lbl">TV / Audio</span></button>
-          <button class="srv-opt" data-srv="Computadoras" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">💻</span><span class="srv-opt-lbl">Computadoras</span></button>
-          <button class="srv-opt" data-srv="Celulares" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">📱</span><span class="srv-opt-lbl">Celulares</span></button>
-          <button class="srv-opt" data-srv="Cerrajería" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">🔑</span><span class="srv-opt-lbl">Cerrajería</span></button>
-          <button class="srv-opt" data-srv="Otro" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true">🛠</span><span class="srv-opt-lbl">Otro</span></button>
+          <button class="srv-opt" data-srv="Electrodomésticos" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="13.5" r="4.5"/><path d="M7.5 6h.01M10.5 6h.01"/></svg></span><span class="srv-opt-lbl">Electro-domésticos</span></button>
+          <button class="srv-opt" data-srv="Plomería" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5s6 6.2 6 10.5a6 6 0 0 1-12 0C6 8.7 12 2.5 12 2.5z"/></svg></span><span class="srv-opt-lbl">Plomería</span></button>
+          <button class="srv-opt" data-srv="Electricidad" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="srv-opt-lbl">Electricidad</span></button>
+          <button class="srv-opt" data-srv="Refrigeración" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg></span><span class="srv-opt-lbl">Refrigeración</span></button>
+          <button class="srv-opt" data-srv="Televisión / audio" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="srv-opt-lbl">TV / Audio</span></button>
+          <button class="srv-opt" data-srv="Computadoras" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="2"/><path d="M2.5 19.5h19"/></svg></span><span class="srv-opt-lbl">Computadoras</span></button>
+          <button class="srv-opt" data-srv="Celulares" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span class="srv-opt-lbl">Celulares</span></button>
+          <button class="srv-opt" data-srv="Cerrajería" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13 20 3m-4 4 3 3m-6-1 2 2"/></svg></span><span class="srv-opt-lbl">Cerrajería</span></button>
+          <button class="srv-opt" data-srv="Otro" onclick="selSrv(this)"><span class="srv-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></span><span class="srv-opt-lbl">Otro</span></button>
         </div>
         <div class="fe" id="es-srv" role="alert">Selecciona un tipo de servicio.</div>
       </div>
@@ -796,10 +798,10 @@ em.yd-fix{font-style:normal;color:#8B6200}
       <div class="fg">
         <label>¿Cuándo te viene bien?</label>
         <div class="hora-opts" id="hora-opts" role="group" aria-label="Horario preferido">
-          <div class="hora-opt" data-hora="Hoy mismo — urgente" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true">🔴</span><div><div class="hora-opt-txt">Hoy mismo — urgente</div><div class="hora-opt-sub">Lo antes posible</div></div></div>
-          <div class="hora-opt" data-hora="Mañana por la mañana (8:00–12:00)" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true">🌅</span><div><div class="hora-opt-txt">Mañana por la mañana</div><div class="hora-opt-sub">8:00 – 12:00</div></div></div>
-          <div class="hora-opt" data-hora="Esta tarde (15:00–19:00)" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true">🌇</span><div><div class="hora-opt-txt">Esta tarde</div><div class="hora-opt-sub">15:00 – 19:00</div></div></div>
-          <div class="hora-opt" data-hora="Esta semana — coordinar" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true">📅</span><div><div class="hora-opt-txt">Esta semana</div><div class="hora-opt-sub">Coordinamos por WhatsApp</div></div></div>
+          <div class="hora-opt" data-hora="Hoy mismo — urgente" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><div><div class="hora-opt-txt">Hoy mismo — urgente</div><div class="hora-opt-sub">Lo antes posible</div></div></div>
+          <div class="hora-opt" data-hora="Mañana por la mañana (8:00–12:00)" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M4.9 7.9l2.1 2.1M19.1 7.9 17 10M2 18h20M7 18a5 5 0 0 1 10 0"/></svg></span><div><div class="hora-opt-txt">Mañana por la mañana</div><div class="hora-opt-sub">8:00 – 12:00</div></div></div>
+          <div class="hora-opt" data-hora="Esta tarde (15:00–19:00)" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1 10 0M2 18h20M12 8v2M5 11l1.5 1.5M19 11l-1.5 1.5M8 21.5h8"/></svg></span><div><div class="hora-opt-txt">Esta tarde</div><div class="hora-opt-sub">15:00 – 19:00</div></div></div>
+          <div class="hora-opt" data-hora="Esta semana — coordinar" onclick="selHora(this)" role="button" tabindex="0"><span class="hora-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><div><div class="hora-opt-txt">Esta semana</div><div class="hora-opt-sub">Coordinamos por WhatsApp</div></div></div>
         </div>
       </div>
       <div class="fg"><label for="s-det">Describe el problema</label><textarea id="s-det" placeholder="¿Qué falla? Marca, modelo, desde cuándo... Cuanto más detalle, mejor."></textarea></div>
@@ -1032,11 +1034,32 @@ function toggleAcord(id){document.getElementById(id)?.classList.toggle('open')}
 function abrirComoFunciona(){const el=document.getElementById('ac-como');if(el){el.classList.add('open');setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),80);}}
 function normalizarTelefono(codeId,numId,errId){
   const code=document.getElementById(codeId)?.value||'+53';
-  const raw=document.getElementById(numId)?.value?.trim()||'';
-  const n=raw.replace(/[\s\-\(\)]/g,'');
-  if(!n||n.length<7){sE(errId,'Número inválido.');return null;}
-  const completo=n.startsWith('+')?n:(code+n);
-  cE(errId);return{completo,local:n};
+  let n=(document.getElementById(numId)?.value||'').trim().replace(/[\s\-\(\)\.]/g,'');
+  if(n.startsWith('00'))n='+'+n.slice(2);
+  let completo=null,ayuda='Número inválido.';
+  if(n.startsWith('+')){
+    if(/^\+[1-9]\d{8,14}$/.test(n))completo=n;
+  }else if(/^\d+$/.test(n)){
+    if(code==='+53'){
+      ayuda='Número inválido. En Cuba son 8 dígitos y empieza por 5.';
+      n=n.replace(/^(53)(?=5\d{7}$)/,'').replace(/^0+/,'');
+      if(/^5\d{7}$/.test(n))completo='+53'+n;
+    }else if(code==='+1809'){
+      ayuda='Número inválido. Escribe los 10 dígitos (ej. 809 555 1234).';
+      n=n.replace(/^1(?=\d{10}$)/,'');
+      if(/^(809|829|849)\d{7}$/.test(n))completo='+1'+n;
+      else if(/^\d{7}$/.test(n))completo='+1809'+n;
+    }else if(code==='+1'){
+      n=n.replace(/^1(?=\d{10}$)/,'');
+      if(/^\d{10}$/.test(n))completo='+1'+n;
+    }else{
+      n=n.replace(/^0+/,'');
+      if(code==='+34')n=n.replace(/^(34)(?=\d{9}$)/,'');
+      if(/^\d{6,14}$/.test(n))completo=code+n;
+    }
+  }
+  if(!completo){sE(errId,ayuda);return null;}
+  cE(errId);return{completo,local:completo.replace(code==='+1809'?/^\+1(809)?/:/^\+\d{1,3}/,'')};
 }
 function selSrv(el){document.querySelectorAll('.srv-opt').forEach(b=>b.classList.remove('selected'));el.classList.add('selected');solSrv=el.dataset.srv;cE('es-srv');sessionStorage.setItem('db_sol_srv',solSrv);cargarPreciosZona();}
 function selHora(el){document.querySelectorAll('.hora-opt').forEach(b=>b.classList.remove('selected'));el.classList.add('selected');solHora=el.dataset.hora;sessionStorage.setItem('db_sol_hora',solHora);}
@@ -1145,7 +1168,7 @@ async function envAfiliacion(){
     setL('btn-afi',false);if(error){sER('err-afi','Error: '+error.message);return;}
     sOK('ok-afi');document.getElementById('btn-afi').style.display='none';
     const p=PLANES[afiTipo];const msgAdmin=`🏠 *Nueva solicitud de afiliación*\n\n👤 ${nom}\n📱 ${tel.completo}\n📍 ${mun}${dir?' · '+dir:''}\n📋 ${p.nombre} — ${p.precio}${desc?'\n\n💬 '+desc:''}`;
-    setTimeout(()=>wa('381691128038',msgAdmin),800);
+    setTimeout(()=>wa('34627493593',msgAdmin),800);
   }catch(e){setL('btn-afi',false);sER('err-afi','Error: '+(e?.message||e));}
 }
 function wa(num,msg){const url='https://wa.me/'+String(num||'').replace(/\D/g,'')+  '?text='+encodeURIComponent(msg||'');const w=window.open(url,'_blank');if(!w)window.location.href=url;}
